@@ -231,10 +231,7 @@ export default function TasksPage() {
     return (saved ?? addable[0])?.id ?? null;
   }, [addable, prefs.cycleId]);
 
-  const canEdit = useCallback(
-    (task: Task) => !!me && (isStaff(me.role) || isAssignedTo(task, me.id) || task.created_by === me.id),
-    [me]
-  );
+  const staff = isStaff(me?.role);
 
   // Keyboard shortcuts: N = new task, F = focus search, Esc = clear selection.
   useEffect(() => {
@@ -487,7 +484,7 @@ export default function TasksPage() {
 
   async function bulkPatch(body: Record<string, unknown> | ((task: Task) => Record<string, unknown>)) {
     const all = (tasks ?? []).filter((task) => selected.has(task.id));
-    const targets = all.filter(canEdit);
+    const targets = staff ? all : [];
     const skipped = all.length - targets.length;
     const results = await Promise.allSettled(
       targets.map((task) => api(`/api/tasks/${task.id}`, { method: "PATCH", body: JSON.stringify({ ...(typeof body === "function" ? body(task) : body), version: task.version }) }))
@@ -537,7 +534,6 @@ export default function TasksPage() {
   if (error) return <PageError message={error} />;
   if (!tasks || !me) return <PageLoading label={t("載入中…")} />;
 
-  const staff = isStaff(me.role);
   const openTask = tasks.find((task) => task.id === openId) ?? null;
   const narrowing = !sameFilters(filters, EMPTY_FILTERS);
   const showingDone = filters.statuses.includes("done");
@@ -841,7 +837,7 @@ export default function TasksPage() {
                       <tr>
                         <th>
                           <span className="flex items-center gap-2.5">
-                            <input
+                            {staff && (<input
                               type="checkbox"
                               className="ml-2 size-4 accent-[var(--c-blue)]"
                               checked={allChecked}
@@ -850,7 +846,7 @@ export default function TasksPage() {
                               }}
                               onChange={() => toggleSelect(ids, !allChecked)}
                               aria-label={tt("全選", "Select all")}
-                            />
+                            />)}
                             {tt("標題", "Title")}
                           </span>
                         </th>
@@ -871,7 +867,7 @@ export default function TasksPage() {
                     </thead>
                     <tbody>
                       {group.tasks.map((task, index) => {
-                        const editable = canEdit(task);
+                        const editable = staff;
                         const checked = selected.has(task.id);
                         const itemsDone = task.items.filter((item) => item.done).length;
                         return (
@@ -880,14 +876,14 @@ export default function TasksPage() {
                               <span className="flex min-w-0 items-center gap-2.5">
                                 {/* Row number; becomes a checkbox on hover or when selected */}
                                 <span className="relative flex w-6 shrink-0 justify-end">
-                                  <span className={`text-xs tabular-nums text-muted-foreground group-hover/row:invisible ${checked ? "invisible" : ""}`}>{index + 1}</span>
-                                  <input
+                                  <span className={`text-xs tabular-nums text-muted-foreground ${staff ? "group-hover/row:invisible" : ""} ${checked ? "invisible" : ""}`}>{index + 1}</span>
+                                  {staff && (<input
                                     type="checkbox"
                                     className={`absolute top-1/2 right-0 size-4 -translate-y-1/2 accent-[var(--c-blue)] group-hover/row:visible focus-visible:visible ${checked ? "visible" : "invisible"}`}
                                     checked={checked}
                                     onChange={() => toggleSelect([task.id], !checked)}
                                     aria-label={task.title}
-                                  />
+                                  />)}
                                 </span>
                                 <StatusIcon status={task.status} />
                                 <button
@@ -1004,7 +1000,7 @@ export default function TasksPage() {
                   setDragOver(null);
                   const id = Number(event.dataTransfer.getData("text/plain"));
                   const task = tasks.find((item) => item.id === id);
-                  if (task && canEdit(task) && task.status !== column.key) patch(task, { status: column.key });
+                  if (task && staff && task.status !== column.key) patch(task, { status: column.key });
                 }}
               >
                 <header className="px-3 pt-3 pb-2">
@@ -1029,7 +1025,7 @@ export default function TasksPage() {
                 </header>
                 <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
                   {columnTasks.map((task) => {
-                    const editable = canEdit(task);
+                    const editable = staff;
                     const itemsDone = task.items.filter((item) => item.done).length;
                     const priority = PRIORITIES.find((item) => item.key === task.priority);
                     const project = cycles.find((cycle) => cycle.id === task.cycle_id)?.title;
@@ -1084,7 +1080,7 @@ export default function TasksPage() {
       )}
 
       {/* Bulk actions bar */}
-      {selected.size > 0 && (
+      {staff && selected.size > 0 && (
         <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-max -translate-x-1/2 flex-wrap items-center gap-1 rounded-[12px] border border-border bg-popover p-1.5 pl-3 text-sm shadow-xl">
           <span className="mr-1 font-medium tabular-nums">{tt(`已選 ${selected.size} 項`, `${selected.size} selected`)}</span>
           <BulkMenu label={tt("狀態", "Status")} icon={<CircleDotIcon />}>
@@ -1136,7 +1132,7 @@ export default function TasksPage() {
               key={openTask.id}
               task={openTask}
               today={today}
-              editable={canEdit(openTask)}
+              editable={staff}
               staff={staff}
               me={me}
               cycles={cycles}
