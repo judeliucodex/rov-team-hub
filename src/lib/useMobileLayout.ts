@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 const compact = "(max-width: 767px), (pointer: coarse) and (max-width: 1180px), (pointer: coarse) and (max-height: 500px)";
 const finePointer = "(hover: hover) and (pointer: fine)";
 
-function mediaStore(query: string) {
+export function mediaStore(query: string) {
   return {
     subscribe(callback: () => void) {
       const media = window.matchMedia(query);
