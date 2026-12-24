@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
-import { getSessionUser } from "@/lib/auth";
-import { canEditRequest, isStaff, isTeacher } from "@/lib/roles";
+import { canEditRequest, isTeacher } from "@/lib/roles";
 import { isValidBuyLink } from "@/lib/inventory";
+import { getSessionUser } from "@/lib/auth";
+import { isStaff } from "@/lib/roles";
 import { logAudit } from "@/lib/audit";
 import { pushToUsers } from "@/lib/push";
 import { after } from "next/server";

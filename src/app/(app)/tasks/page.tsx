@@ -232,6 +232,8 @@ export default function TasksPage() {
   }, [addable, prefs.cycleId]);
 
   const staff = isStaff(me?.role);
+  // All task views use this predicate. Assignment and authorship do not grant edit access.
+  const canEdit: (task: Task) => boolean = () => staff;
 
   // Keyboard shortcuts: N = new task, F = focus search, Esc = clear selection.
   useEffect(() => {
@@ -484,7 +486,7 @@ export default function TasksPage() {
 
   async function bulkPatch(body: Record<string, unknown> | ((task: Task) => Record<string, unknown>)) {
     const all = (tasks ?? []).filter((task) => selected.has(task.id));
-    const targets = staff ? all : [];
+    const targets = all.filter(canEdit);
     const skipped = all.length - targets.length;
     const results = await Promise.allSettled(
       targets.map((task) => api(`/api/tasks/${task.id}`, { method: "PATCH", body: JSON.stringify({ ...(typeof body === "function" ? body(task) : body), version: task.version }) }))
@@ -867,7 +869,7 @@ export default function TasksPage() {
                     </thead>
                     <tbody>
                       {group.tasks.map((task, index) => {
-                        const editable = staff;
+                        const editable = canEdit(task);
                         const checked = selected.has(task.id);
                         const itemsDone = task.items.filter((item) => item.done).length;
                         return (
@@ -1000,7 +1002,7 @@ export default function TasksPage() {
                   setDragOver(null);
                   const id = Number(event.dataTransfer.getData("text/plain"));
                   const task = tasks.find((item) => item.id === id);
-                  if (task && staff && task.status !== column.key) patch(task, { status: column.key });
+                  if (task && canEdit(task) && task.status !== column.key) patch(task, { status: column.key });
                 }}
               >
                 <header className="px-3 pt-3 pb-2">
@@ -1025,7 +1027,7 @@ export default function TasksPage() {
                 </header>
                 <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
                   {columnTasks.map((task) => {
-                    const editable = staff;
+                    const editable = canEdit(task);
                     const itemsDone = task.items.filter((item) => item.done).length;
                     const priority = PRIORITIES.find((item) => item.key === task.priority);
                     const project = cycles.find((cycle) => cycle.id === task.cycle_id)?.title;
@@ -1132,7 +1134,7 @@ export default function TasksPage() {
               key={openTask.id}
               task={openTask}
               today={today}
-              editable={staff}
+              editable={canEdit(openTask)}
               staff={staff}
               me={me}
               cycles={cycles}
