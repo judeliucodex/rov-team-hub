@@ -641,7 +641,7 @@ export default function TasksPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col pb-24">
+    <div className="flex w-full flex-col pb-24 [&>.fixed]:bottom-[max(1.25rem,env(safe-area-inset-bottom))] [&>.fixed]:max-h-[75dvh] [&>.fixed]:overflow-y-auto">
       <BoardHeader
         title={t("任務")}
         subtitle={
@@ -797,7 +797,7 @@ export default function TasksPage() {
       {prefs.view === "table" ? (
         <div className="flex flex-col">
           {shownGroups.map((group) => {
-            const ids = group.tasks.map((task) => task.id);
+            const ids = (compact ? group.tasks.filter(canEdit) : group.tasks).map((task) => task.id);
             const allChecked = ids.length > 0 && ids.every((id) => selected.has(id));
             const someChecked = ids.some((id) => selected.has(id));
             const groupDone = group.tasks.filter((task) => task.status === "done").length;
@@ -847,10 +847,12 @@ export default function TasksPage() {
                   <ul className="divide-y divide-border">
                     {group.tasks.map((task, index) => (
                       <li key={task.id} className="flex min-w-0 items-center gap-1 px-1">
-                        <label className="grid size-11 shrink-0 place-items-center">
-                          <input type="checkbox" className="size-4" checked={selected.has(task.id)}
-                            onChange={(e) => toggleSelect([task.id], e.target.checked)} aria-label={task.title} />
-                        </label>
+                        {canEdit(task) && (
+                          <label className="grid size-11 shrink-0 place-items-center">
+                            <input type="checkbox" className="size-4" checked={selected.has(task.id)}
+                              onChange={(e) => toggleSelect([task.id], e.target.checked)} aria-label={task.title} />
+                          </label>
+                        )}
                         <button type="button" className="min-w-0 flex-1 px-2 py-3 text-left" onClick={() => setOpenId(task.id)}>
                           <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{task.title}</span>
                           <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -1130,7 +1132,7 @@ export default function TasksPage() {
 
       {/* Bulk actions bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex max-h-[75dvh] overflow-y-auto w-[calc(100%-2rem)] max-w-max -translate-x-1/2 flex-wrap items-center gap-1 rounded-[12px] border border-border bg-popover p-1.5 pl-3 text-sm shadow-xl">
+        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-max -translate-x-1/2 flex-wrap items-center gap-1 rounded-[12px] border border-border bg-popover p-1.5 pl-3 text-sm shadow-xl">
           <span className="mr-1 font-medium tabular-nums">{tt(`已選 ${selected.size} 項`, `${selected.size} selected`)}</span>
           <BulkMenu label={tt("狀態", "Status")} icon={<CircleDotIcon />}>
             {STATUSES.map((item) => (

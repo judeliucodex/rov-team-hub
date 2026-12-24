@@ -72,13 +72,14 @@ export default function AdminPage() {
   const [resetPw, setResetPw] = useState("");
   const [logs, setLogs] = useState<AuditRow[]>([]);
 
-  function load() {
+  function load(isActive = () => true) {
     return Promise.all([
       api<{ user: Me | null }>("/api/auth/me"),
       api<AdminSettings>("/api/admin/settings"),
       api<{ members: Member[] }>("/api/members"),
       api<{ logs: AuditRow[] }>("/api/admin/audit-log").catch(() => ({ logs: [] as AuditRow[] })),
     ]).then(([u, s, m, a]) => {
+      if (!isActive()) return;
       setMe(u.user);
       setSettings(s);
       setTeamName(s.team_name);
@@ -100,7 +101,11 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
+    let active = true;
+    load(() => active).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
 
   if (error) return <PageError message={error} />;

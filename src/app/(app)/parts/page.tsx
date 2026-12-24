@@ -4,7 +4,8 @@ import { useMobileLayout } from "@/lib/useMobileLayout";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
 import { isStaff } from "@/lib/roles";
-import { useSearchParams } from "next/navigation";
+
+
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { tt } from "@/lib/i18n-core";
@@ -37,28 +38,26 @@ export default function PartsPage() {
   const [fStatus, setFStatus] = useState<string[]>([]);
   const [fSubteam, setFSubteam] = useState<string[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
-  // Capture inventory restock defaults before removing the query from the URL.
-  const params = useSearchParams();
-  const restock = params.get("new") === "1" ? params : null;
-  const [showForm, setShowForm] = useState(restock !== null);
+  const [showForm, setShowForm] = useState(false);
   const [ordering, setOrdering] = useState<{ part: Part; vendor: string; price: string } | null>(null);
   const [error, setError] = useState("");
 
-  const [name, setName] = useState(() => restock?.get("name") ?? "");
-  const [spec, setSpec] = useState(() => restock?.get("spec") ?? "");
-  const [link, setLink] = useState(() => restock?.get("link") ?? "");
+  const [name, setName] = useState("");
+  const [spec, setSpec] = useState("");
+  const [link, setLink] = useState("");
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState(lang === "en" ? "pcs" : "個");
-  const [estPrice, setEstPrice] = useState(() => restock?.get("est_price") ?? "");
-  const [purpose, setPurpose] = useState(() => restock?.get("purpose") ?? "");
+  const [estPrice, setEstPrice] = useState("");
+  const [purpose, setPurpose] = useState("");
   const [subteam, setSubteam] = useState("general");
   const [busy, setBusy] = useState(false);
 
-  function load() {
+  function load(isActive = () => true) {
     return Promise.all([
       api<{ parts: Part[] }>("/api/parts"),
       api<{ user: Me | null }>("/api/auth/me"),
     ]).then(([p, u]) => {
+      if (!isActive()) return;
       setParts(p.parts);
       setMe(u.user);
     });
@@ -66,12 +65,25 @@ export default function PartsPage() {
 
   const bgReload = () => { load().catch(() => {}); };
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
+    let active = true;
+    load(() => active).then(() => {
+      if (!active) return;
+      // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("new") === "1") {
+        setName(params.get("name") ?? "");
+        setSpec(params.get("spec") ?? "");
+        setPurpose(params.get("purpose") ?? "");
+        setLink(params.get("link") ?? "");
+        setEstPrice(params.get("est_price") ?? "");
+        setShowForm(true);
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    }).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
-
-  useEffect(() => {
-    if (restock) window.history.replaceState(null, "", window.location.pathname);
-  }, [restock]);
 
   if (error) return <PageError message={error} />;
   if (!parts || !me) return <PageLoading label={t("載入中…")} />;
@@ -281,20 +293,6 @@ export default function PartsPage() {
     }
   }
 
-  const rowActions = (p: Part) => (
-    <RowActions
-      label={p.name}
-      actions={[
-        { label: tt("開啟詳情", "Open details"), icon: <PanelRightOpenIcon />, onSelect: () => setOpenId(p.id) },
-        { label: tt("開啟購買連結", "Open purchase link"), icon: <ExternalLinkIcon />, onSelect: () => window.open(p.link, "_blank", "noopener"), hidden: !p.link },
-        { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(staff && p.status === "pending"), separator: true },
-        { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(staff && p.status === "pending") },
-        { label: t("複製老師審批連結"), icon: <LinkIcon />, onSelect: () => copyApproveLink(p), hidden: !(staff && p.status === "pending" && p.approve_token) },
-        { label: t("刪除"), icon: <Trash2Icon />, onSelect: () => removePart(p), destructive: true, separator: true, hidden: !canEditPart(p) },
-      ]}
-    />
-  );
-
   return (
     <div className="space-y-4">
       <BoardHeader
@@ -383,49 +381,47 @@ export default function PartsPage() {
             count={rows.length}
             defaultOpen={status.key !== "rejected"}
           >
-            {compact ? (
-              <ul className="divide-y divide-border">
-                {rows.map((p) => (
-                  <li key={p.id} className="flex items-center pr-1">
-                    <button type="button" onClick={() => setOpenId(p.id)} className="min-w-0 flex-1 px-3 py-3 text-left">
-                      <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{p.name}</span>
-                      <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="truncate">{p.requested_by_name} · {p.qty} {t(p.unit)}</span>
-                        <span className="ml-auto shrink-0 tabular-nums">{p.actual_price == null ? "≈ " : ""}${(p.actual_price ?? (p.est_price * p.qty)).toLocaleString()}</span>
-                      </span>
-                    </button>
-                    {rowActions(p)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-            <table className="board-table is-interactive table-fixed" style={{ minWidth: 1080 }}>
-              <colgroup>
-                <col />
-                <col style={{ width: 170 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 100 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 100 }} />
-                <col style={{ width: 40 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th><span className="pl-8">{tt("零件", "Part")}</span></th>
-                  <th>{tt("申請人", "Requested by")}</th>
-                  <th className="color-cell">{t("狀態")}</th>
-                  <th>{tt("數量", "Qty")}</th>
-                  <th>{tt("金額", "Amount")}</th>
-                  <th>{t("組別")}</th>
-                  <th>{tt("申請日", "Requested")}</th>
-                  <th aria-label={tt("動作", "Actions")} />
-                </tr>
-              </thead>
-              <tbody>
+            <table className={compact ? "w-full table-fixed" : "board-table is-interactive table-fixed"} style={compact ? undefined : { minWidth: 1080 }}>
+              {!compact && <>
+                <colgroup>
+                  <col />
+                  <col style={{ width: 170 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 100 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 100 }} />
+                  <col style={{ width: 40 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th><span className="pl-8">{tt("零件", "Part")}</span></th>
+                    <th>{tt("申請人", "Requested by")}</th>
+                    <th className="color-cell">{t("狀態")}</th>
+                    <th>{tt("數量", "Qty")}</th>
+                    <th>{tt("金額", "Amount")}</th>
+                    <th>{t("組別")}</th>
+                    <th>{tt("申請日", "Requested")}</th>
+                    <th aria-label={tt("動作", "Actions")} />
+                  </tr>
+                </thead>
+              </>}
+              <tbody className={compact ? "divide-y divide-border" : undefined}>
                 {rows.map((p, index) => {
+                  const canDelete = staff || (p.requested_by === me.id && p.status === "pending");
                   return (
                     <tr key={p.id} className="group/row">
+                      {compact ? (
+                        <td className="p-0">
+                          <button type="button" onClick={() => setOpenId(p.id)} className="w-full min-w-0 px-3 py-3 text-left">
+                            <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{p.name}</span>
+                            <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                              <span className="truncate">{p.requested_by_name} · {p.qty} {t(p.unit)}</span>
+                              <span className="ml-auto shrink-0 tabular-nums">{p.actual_price == null ? "≈ " : ""}${(p.actual_price ?? (p.est_price * p.qty)).toLocaleString()}</span>
+                            </span>
+                          </button>
+                        </td>
+                      ) : <>
                       <td>
                         <TitleCell index={index} title={p.name} sub={p.spec} muted={p.status === "rejected"} onOpen={() => setOpenId(p.id)} />
                       </td>
@@ -451,15 +447,25 @@ export default function PartsPage() {
                         <ColorCell kind="priority" value={p.subteam} options={subteamPickerOptions(p)} disabled={!canEditPart(p)} onChange={(value) => changeSubteam(p, value)} />
                       </td>
                       <td className="tabular-nums text-muted-foreground">{fmtMD(p.created_at.slice(0, 10))}</td>
-                      <td>
-                        {rowActions(p)}
+                      </>}
+                      <td className={compact ? "w-12 pr-1" : undefined}>
+                        <RowActions
+                          label={p.name}
+                          actions={[
+                            { label: tt("開啟詳情", "Open details"), icon: <PanelRightOpenIcon />, onSelect: () => setOpenId(p.id) },
+                            { label: tt("開啟購買連結", "Open purchase link"), icon: <ExternalLinkIcon />, onSelect: () => window.open(p.link, "_blank", "noopener"), hidden: !p.link },
+                            { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(staff && p.status === "pending"), separator: true },
+                            { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(staff && p.status === "pending") },
+                            { label: t("複製老師審批連結"), icon: <LinkIcon />, onSelect: () => copyApproveLink(p), hidden: !(staff && p.status === "pending" && p.approve_token) },
+                            { label: t("刪除"), icon: <Trash2Icon />, onSelect: () => removePart(p), destructive: true, separator: true, hidden: !canDelete },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            )}
           </BoardGroup>
         );
       })}

@@ -312,7 +312,7 @@ export default function CyclesPage() {
                 <XIcon /> {tt("清除篩選", "Clear filters")}
               </Button>
             )}
-            <span className="ml-auto text-xs text-muted-foreground max-sm:ml-0">{t("提案 → 隊長審批 → 老師審批 → 進行中；任務在專案卡片內直接新增")}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{t("提案 → 隊長審批 → 老師審批 → 進行中；任務在專案卡片內直接新增")}</span>
           </>
         }
       />
