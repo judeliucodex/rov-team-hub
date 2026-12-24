@@ -1,4 +1,6 @@
 "use client";
+
+import { useMobileLayout } from "@/lib/useMobileLayout";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
 import { isStaff } from "@/lib/roles";
@@ -26,6 +28,7 @@ import { PersonCell } from "@/components/board/PersonCell";
 import type { Me, Part, PartStatus } from "@/lib/types";
 
 export default function PartsPage() {
+  const compact = useMobileLayout();
   const { lang, t } = useI18n();
   const { subteams } = useSubteams();
   const { confirm, prompt, toast } = useDialogs();
@@ -282,9 +285,24 @@ export default function PartsPage() {
     }
   }
 
+  const rowActions = (p: Part) => (
+    <RowActions
+      label={p.name}
+      actions={[
+        { label: tt("開啟詳情", "Open details"), icon: <PanelRightOpenIcon />, onSelect: () => setOpenId(p.id) },
+        { label: tt("開啟購買連結", "Open purchase link"), icon: <ExternalLinkIcon />, onSelect: () => window.open(p.link, "_blank", "noopener"), hidden: !p.link },
+        { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(staff && p.status === "pending"), separator: true },
+        { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(staff && p.status === "pending") },
+        { label: t("複製老師審批連結"), icon: <LinkIcon />, onSelect: () => copyApproveLink(p), hidden: !(staff && p.status === "pending" && p.approve_token) },
+        { label: t("刪除"), icon: <Trash2Icon />, onSelect: () => removePart(p), destructive: true, separator: true, hidden: !canEditPart(p) },
+      ]}
+    />
+  );
+
   return (
     <div className="space-y-4">
       <BoardHeader
+        stackActions
         title={t("採購申請")}
         subtitle={t("需求 → 老師審批 → 下單 → 到貨，一頁追蹤")}
         action={
@@ -296,7 +314,7 @@ export default function PartsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-6 text-sm">
+      <div className="mb-4 flex flex-wrap gap-6 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:text-xs max-sm:[overflow-wrap:anywhere]">
         <span><b className="text-xl tabular-nums">{pendingCount}</b> {t("待老師審批")}</span>
         <span><b className="text-xl tabular-nums">{buying.length}</b> {t("核准後採買中")}</span>
         <span><b className="text-xl tabular-nums">{arrived.length}</b> {t("已到貨")}</span>
@@ -369,6 +387,22 @@ export default function PartsPage() {
             count={rows.length}
             defaultOpen={status.key !== "rejected"}
           >
+            {compact ? (
+              <ul className="divide-y divide-border">
+                {rows.map((p) => (
+                  <li key={p.id} className="flex items-center pr-1">
+                    <button type="button" onClick={() => setOpenId(p.id)} className="min-w-0 flex-1 px-3 py-3 text-left">
+                      <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{p.name}</span>
+                      <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="truncate">{p.requested_by_name} · {p.qty} {t(p.unit)}</span>
+                        <span className="ml-auto shrink-0 tabular-nums">{p.actual_price == null ? "≈ " : ""}${(p.actual_price ?? (p.est_price * p.qty)).toLocaleString()}</span>
+                      </span>
+                    </button>
+                    {rowActions(p)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
             <table className="board-table is-interactive table-fixed" style={{ minWidth: 1080 }}>
               <colgroup>
                 <col />
@@ -394,7 +428,6 @@ export default function PartsPage() {
               </thead>
               <tbody>
                 {rows.map((p, index) => {
-                  const canDelete = staff || (p.requested_by === me.id && p.status === "pending");
                   return (
                     <tr key={p.id} className="group/row">
                       <td>
@@ -423,23 +456,14 @@ export default function PartsPage() {
                       </td>
                       <td className="tabular-nums text-muted-foreground">{fmtMD(p.created_at.slice(0, 10))}</td>
                       <td>
-                        <RowActions
-                          label={p.name}
-                          actions={[
-                            { label: tt("開啟詳情", "Open details"), icon: <PanelRightOpenIcon />, onSelect: () => setOpenId(p.id) },
-                            { label: tt("開啟購買連結", "Open purchase link"), icon: <ExternalLinkIcon />, onSelect: () => window.open(p.link, "_blank", "noopener"), hidden: !p.link },
-                            { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(staff && p.status === "pending"), separator: true },
-                            { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(staff && p.status === "pending") },
-                            { label: t("複製老師審批連結"), icon: <LinkIcon />, onSelect: () => copyApproveLink(p), hidden: !(staff && p.status === "pending" && p.approve_token) },
-                            { label: t("刪除"), icon: <Trash2Icon />, onSelect: () => removePart(p), destructive: true, separator: true, hidden: !canDelete },
-                          ]}
-                        />
+                        {rowActions(p)}
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+            )}
           </BoardGroup>
         );
       })}
