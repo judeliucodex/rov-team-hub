@@ -72,30 +72,31 @@ export default function AdminPage() {
   const [resetPw, setResetPw] = useState("");
   const [logs, setLogs] = useState<AuditRow[]>([]);
 
-  async function load() {
-    const [u, s, m, a] = await Promise.all([
+  function load() {
+    return Promise.all([
       api<{ user: Me | null }>("/api/auth/me"),
       api<AdminSettings>("/api/admin/settings"),
       api<{ members: Member[] }>("/api/members"),
       api<{ logs: AuditRow[] }>("/api/admin/audit-log").catch(() => ({ logs: [] as AuditRow[] })),
-    ]);
-    setMe(u.user);
-    setSettings(s);
-    setTeamName(s.team_name);
-    setCompDate(s.competition_date ?? "");
-    setWebhook(s.discord_webhook ?? "");
+    ]).then(([u, s, m, a]) => {
+      setMe(u.user);
+      setSettings(s);
+      setTeamName(s.team_name);
+      setCompDate(s.competition_date ?? "");
+      setWebhook(s.discord_webhook ?? "");
 
-    setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
-    setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
-    setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
-    setGoogleClientId(s.google_client_id ?? "");
-    setGoogleClientSecret(s.google_client_secret ?? "");
-    setGoogleDomains(s.google_domains ?? "");
-    setGoogleLeaderEmails(s.google_leader_emails ?? "");
-    setGoogleTeacherEmails(s.google_teacher_emails ?? "");
-    setMembers(m.members);
-    setLogs(a.logs ?? []);
-    setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+      setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
+      setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
+      setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
+      setGoogleClientId(s.google_client_id ?? "");
+      setGoogleClientSecret(s.google_client_secret ?? "");
+      setGoogleDomains(s.google_domains ?? "");
+      setGoogleLeaderEmails(s.google_leader_emails ?? "");
+      setGoogleTeacherEmails(s.google_teacher_emails ?? "");
+      setMembers(m.members);
+      setLogs(a.logs ?? []);
+      setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+    });
   }
 
   useEffect(() => {

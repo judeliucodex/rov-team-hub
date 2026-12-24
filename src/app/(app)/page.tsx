@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMouseDrag } from "@/lib/useMobileLayout";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +30,7 @@ import {
 import type { Cycle, Me, Part, Settings, Task, TeamEvent } from "@/lib/types";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const mouseDrag = useMouseDrag();
   const { t } = useI18n();
   const { subteams } = useSubteams();
@@ -61,7 +63,7 @@ export default function DashboardPage() {
         api<{ layout: DashboardLayout | null }>("/api/dashboard").catch(() => ({ layout: null })),
       ]);
       if (!u.user) {
-        window.location.href = "/login";
+        router.replace("/login");
         return;
       }
       setMe(u.user);
@@ -72,7 +74,7 @@ export default function DashboardPage() {
       setParts(partRes.parts);
       setSaved(dash.layout);
     })().catch((err: Error) => setError(err.message));
-  }, []);
+  }, [router]);
 
   const editing = draft != null;
   const fallback = useMemo(() => buildTemplate("overview", subteams), [subteams]);

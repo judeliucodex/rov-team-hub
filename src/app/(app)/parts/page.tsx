@@ -4,8 +4,7 @@ import { useMobileLayout } from "@/lib/useMobileLayout";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
 import { isStaff } from "@/lib/roles";
-
-
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { tt } from "@/lib/i18n-core";
@@ -38,44 +37,41 @@ export default function PartsPage() {
   const [fStatus, setFStatus] = useState<string[]>([]);
   const [fSubteam, setFSubteam] = useState<string[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  // Capture inventory restock defaults before removing the query from the URL.
+  const params = useSearchParams();
+  const restock = params.get("new") === "1" ? params : null;
+  const [showForm, setShowForm] = useState(restock !== null);
   const [ordering, setOrdering] = useState<{ part: Part; vendor: string; price: string } | null>(null);
   const [error, setError] = useState("");
 
-  const [name, setName] = useState("");
-  const [spec, setSpec] = useState("");
-  const [link, setLink] = useState("");
+  const [name, setName] = useState(() => restock?.get("name") ?? "");
+  const [spec, setSpec] = useState(() => restock?.get("spec") ?? "");
+  const [link, setLink] = useState(() => restock?.get("link") ?? "");
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState(lang === "en" ? "pcs" : "個");
-  const [estPrice, setEstPrice] = useState("");
-  const [purpose, setPurpose] = useState("");
+  const [estPrice, setEstPrice] = useState(() => restock?.get("est_price") ?? "");
+  const [purpose, setPurpose] = useState(() => restock?.get("purpose") ?? "");
   const [subteam, setSubteam] = useState("general");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    const [p, u] = await Promise.all([
+  function load() {
+    return Promise.all([
       api<{ parts: Part[] }>("/api/parts"),
       api<{ user: Me | null }>("/api/auth/me"),
-    ]);
-    setParts(p.parts);
-    setMe(u.user);
+    ]).then(([p, u]) => {
+      setParts(p.parts);
+      setMe(u.user);
+    });
   }
 
   const bgReload = () => { load().catch(() => {}); };
   useEffect(() => {
     load().catch((err: Error) => setError(err.message));
-    // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("new") === "1") {
-      setName(params.get("name") ?? "");
-      setSpec(params.get("spec") ?? "");
-      setPurpose(params.get("purpose") ?? "");
-      setLink(params.get("link") ?? "");
-      setEstPrice(params.get("est_price") ?? "");
-      setShowForm(true);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
   }, []);
+
+  useEffect(() => {
+    if (restock) window.history.replaceState(null, "", window.location.pathname);
+  }, [restock]);
 
   if (error) return <PageError message={error} />;
   if (!parts || !me) return <PageLoading label={t("載入中…")} />;

@@ -2,7 +2,7 @@
 
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   CalendarIcon,
@@ -40,6 +40,7 @@ export default function Navbar({
   teamName: string;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const pathname = usePathname();
   const { t, lang, toggle } = useI18n();
   const [busy, setBusy] = useState(false);
@@ -48,7 +49,8 @@ export default function Navbar({
   async function logout() {
     setBusy(true);
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    router.replace("/login");
+    router.refresh();
   }
 
   const links = [
