@@ -656,7 +656,7 @@ summary {
   [data-slot="sheet-content"] :is(input, textarea) { scroll-margin-block: 1rem; }
 }
 
-@media (max-width: 767px), (pointer: coarse) and (max-width: 1180px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1440px), (pointer: coarse) and (max-height: 500px) {
   .phone-rows, .member-rows, .dashboard-tasks,
   :is(.phone-rows, .member-rows, .dashboard-tasks) tbody {
     display: block;
@@ -700,7 +700,7 @@ summary {
   :is(.equipment-rows,.inventory-rows) td:first-child, .divelogs-rows td:nth-child(2) {
     grid-column: 1 / -1;
     grid-row: 1;
-    padding-right: 38px;
+    padding-right: 44px;
     min-height: 40px;
     display: flex;
     align-items: center;

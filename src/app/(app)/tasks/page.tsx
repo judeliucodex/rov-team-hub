@@ -665,7 +665,7 @@ export default function TasksPage() {
       />
 
       {/* Quick views double as one-click filters */}
-      <div className="mb-4 flex gap-1 overflow-x-auto max-sm:mb-3 border-b border-border" role="tablist" aria-label={tt("快速檢視", "Quick views")}>
+      <div className="task-quick-views mb-4 flex gap-1 overflow-x-auto max-sm:mb-3 border-b border-border" role="tablist" aria-label={tt("快速檢視", "Quick views")}>
         {views.map((view) => {
           const active = sameFilters(filters, view.preset);
           return (
@@ -696,7 +696,7 @@ export default function TasksPage() {
               <TabsTrigger value="board"><KanbanSquareIcon className="size-3.5" /> {t("看板")}</TabsTrigger>
             </TabsList>
           </Tabs>
-          <label className="flex h-11 min-w-0 basis-full items-center gap-2 rounded-[8px] md:h-8 md:flex-1 border border-border bg-card px-3 text-muted-foreground focus-within:border-ring md:max-w-sm max-md:order-first">
+          <label className="task-search flex h-11 min-w-0 basis-full items-center gap-2 rounded-[8px] md:h-8 md:flex-1 border border-border bg-card px-3 text-muted-foreground focus-within:border-ring md:max-w-sm max-md:order-first">
             <SearchIcon className="size-4 shrink-0" />
             <input
               ref={searchRef}
@@ -853,7 +853,7 @@ export default function TasksPage() {
                               onChange={(e) => toggleSelect([task.id], e.target.checked)} aria-label={task.title} />
                           </label>
                         )}
-                        <button type="button" className="min-w-0 flex-1 px-2 py-3 text-left" onClick={() => setOpenId(task.id)}>
+                        <button type="button" className="compact-task min-w-0 flex-1 px-2 py-3 text-left" onClick={() => setOpenId(task.id)}>
                           <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{task.title}</span>
                           <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"><StatusIcon status={task.status} size={13} />

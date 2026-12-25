@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 // Match the compact row styles in globals.css, including landscape phones and touch tablets.
-const compact = "(max-width: 767px), (pointer: coarse) and (max-width: 1180px), (pointer: coarse) and (max-height: 500px)";
+const compact = "(max-width: 767px), (pointer: coarse) and (max-width: 1440px), (pointer: coarse) and (max-height: 500px)";
 const finePointer = "(hover: hover) and (pointer: fine)";
 
 export function mediaStore(query: string) {

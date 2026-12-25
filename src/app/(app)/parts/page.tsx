@@ -413,7 +413,7 @@ export default function PartsPage() {
                     <tr key={p.id} className="group/row">
                       {compact ? (
                         <td className="p-0">
-                          <button type="button" onClick={() => setOpenId(p.id)} className="w-full min-w-0 px-3 py-3 text-left">
+                          <button type="button" onClick={() => setOpenId(p.id)} className="compact-part w-full min-w-0 px-3 py-3 text-left">
                             <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{p.name}</span>
                             <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                               <span className="truncate">{p.requested_by_name} · {p.qty} {t(p.unit)}</span>
